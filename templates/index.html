@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hệ thống vé Metro - Crypto Lab</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+      body {
+        font-family: "Inter", sans-serif;
+        margin: 0;
+        background: #f0f2f5;
+        color: #1c1e21;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .layout-container {
+        display: flex;
+        height: 100vh;
+        padding: 20px;
+        box-sizing: border-box;
+        gap: 20px;
+      }
+
+      .left-panel {
+        flex: 1;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        padding: 25px;
+        overflow-y: auto;
+      }
+      .right-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .gate-panel {
+        flex: 1;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        padding: 25px;
+        position: relative;
+      }
+
+      h2 {
+        margin-top: 0;
+        font-size: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e4e6eb;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tag-entry {
+        color: #05a081;
+      }
+      .tag-exit {
+        color: #e94560;
+      }
+
+      label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #606770;
+        margin-top: 15px;
+        display: block;
+        margin-bottom: 5px;
+      }
+      select,
+      input[type="text"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccd0d5;
+        border-radius: 8px;
+        font-size: 15px;
+        font-family: "Inter";
+        box-sizing: border-box;
+      }
+      select:focus,
+      input:focus {
+        outline: none;
+        border-color: #1877f2;
+        box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.2);
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        margin-top: 20px;
+        background: #1877f2;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      button:hover {
+        background: #166fe5;
+      }
+
+      .btn-validate {
+        background: #05a081;
+        margin-top: 15px;
+        padding: 12px;
+      }
+      .btn-validate:hover {
+        background: #04886e;
+      }
+      .btn-validate.exit {
+        background: #e94560;
+      }
+      .btn-validate.exit:hover {
+        background: #d03d55;
+      }
+
+      .paste-zone {
+        border: 2px dashed #a0aec0;
+        background: #f8fafc;
+        border-radius: 8px;
+        height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4a5568;
+        font-weight: 500;
+        cursor: pointer;
+        margin-top: 15px;
+        transition: 0.2s;
+      }
+      .paste-zone:hover,
+      .paste-zone:focus {
+        border-color: #1877f2;
+        background: #f0f8ff;
+        color: #1877f2;
+        outline: none;
+      }
+      .demo-input {
+        margin-top: 10px;
+        font-family: monospace;
+        font-size: 13px;
+      }
+
+      .result-box {
+        margin-top: 15px;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        text-align: center;
+        font-size: 15px;
+        display: none;
+      }
+      .success {
+        background: #e6f4ea;
+        color: #137333;
+        display: block;
+        border: 1px solid #cce8d6;
+      }
+      .error {
+        background: #fce8e6;
+        color: #c5221f;
+        display: block;
+        border: 1px solid #f8d0cb;
+      }
+
+      .qr-container {
+        text-align: center;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px dashed #e4e6eb;
+      }
+      .qr-container img {
+        max-width: 180px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .token-wrapper {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .token-input {
+        background: #e8f0fe;
+        color: #1a73e8;
+        font-weight: 500;
+        border: 1px solid #d2e3fc;
+      }
+      .btn-copy {
+        margin-top: 0;
+        width: 100px;
+        background: #6c757d;
+        font-size: 14px;
+        padding: 0;
+      }
+      .btn-copy:hover {
+        background: #5a6268;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout-container">
+      <!-- NỬA TRÁI: TẠO VÉ -->
+      <div class="left-panel">
+        <h2>🎫 Máy Phát Vé Tự Động</h2>
+
+        <label>Loại vé</label>
+        <select id="t_type" onchange="toggleStations()">
+          <option value="single">Vé Lượt (1 Chiều)</option>
+          <option value="day">Vé Ngày (Không giới hạn)</option>
+        </select>
+
+        <div id="station-area">
+          <label>Ga khởi hành</label>
+          <select id="frm_idx" onchange="updateToStations()">
+            {% for s in stations %}
+            <option value="{{ s.idx }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+
+          <label>Ga đến</label>
+          <select id="to_idx">
+            {% for s in stations %}
+            <option value="{{ s.idx }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button onclick="generateTicket()">PHÁT VÉ MỚI</button>
+
+        <div class="qr-container" id="qr-result" style="display: none">
+          <img id="qr-img" src="" alt="QR" />
+          <div
+            style="
+              font-size: 13px;
+              color: #606770;
+              margin-top: 8px;
+              font-weight: 500;
+            "
+          >
+            Mã QR Hợp Lệ
+          </div>
+
+          <label style="text-align: left; margin-top: 20px"
+            >Mã Token Bảo Mật (AES-GCM):</label
+          >
+          <div class="token-wrapper">
+            <input type="text" id="token-str" class="token-input" readonly />
+            <button class="btn-copy" onclick="copyToken()">COPY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NỬA PHẢI: KIỂM SOÁT VÉ -->
+      <div class="right-panel">
+        <!-- CỔNG VÀO (TRÊN) -->
+        <div class="gate-panel">
+          <h2 class="tag-entry">🟢 Cổng Vào (Entry Gate)</h2>
+          <label>Vị trí trạm hiện tại:</label>
+          <select id="entry_station">
+            {% for s in stations %}
+            <option value="{{ s.idx }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+
+          <div class="paste-zone" id="paste-entry" tabindex="0">
+            [ Khu vực quét vé - Dán ảnh QR vào đây ]
+          </div>
+
+          <input
+            type="text"
+            class="demo-input"
+            id="demo_entry_token"
+            placeholder="Hoặc nhập mã Token thủ công..."
+          />
+
+          <button class="btn-validate" onclick="validateGate('entry')">
+            XÁC THỰC VÉ VÀO
+          </button>
+
+          <div class="result-box" id="res-entry"></div>
+        </div>
+
+        <!-- CỔNG RA (DƯỚI) -->
+        <div class="gate-panel">
+          <h2 class="tag-exit">🔴 Cổng Ra (Exit Gate)</h2>
+          <label>Vị trí trạm hiện tại:</label>
+          <select id="exit_station">
+            {% for s in stations %} {% if s.idx == 8 %}
+            <option value="{{ s.idx }}" selected>{{ s.name }}</option>
+            {% else %}
+            <option value="{{ s.idx }}">{{ s.name }}</option>
+            {% endif %} {% endfor %}
+          </select>
+
+          <div class="paste-zone" id="paste-exit" tabindex="0">
+            [ Khu vực quét vé - Dán ảnh QR vào đây ]
+          </div>
+
+          <input
+            type="text"
+            class="demo-input"
+            id="demo_exit_token"
+            placeholder="Hoặc nhập mã Token thủ công..."
+          />
+
+          <button class="btn-validate exit" onclick="validateGate('exit')">
+            XÁC THỰC VÉ RA
+          </button>
+
+          <div class="result-box" id="res-exit"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function updateToStations() {
+        const frmValue = document.getElementById("frm_idx").value;
+        const toSelect = document.getElementById("to_idx");
+
+        for (let i = 0; i < toSelect.options.length; i++) {
+          if (toSelect.options[i].value === frmValue) {
+            toSelect.options[i].disabled = true;
+            if (toSelect.value === frmValue) {
+              let nextIdx = (i + 1) % toSelect.options.length;
+              toSelect.value = toSelect.options[nextIdx].value;
+            }
+          } else {
+            toSelect.options[i].disabled = false;
+          }
+        }
+      }
+
+      function toggleStations() {
+        document.getElementById("station-area").style.display =
+          document.getElementById("t_type").value === "single"
+            ? "block"
+            : "none";
+      }
+
+      window.onload = updateToStations;
+
+      async function generateTicket() {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: document.getElementById("t_type").value,
+            frm_idx: document.getElementById("frm_idx").value,
+            to_idx: document.getElementById("to_idx").value,
+          }),
+        });
+        const data = await res.json();
+
+        document.getElementById("qr-result").style.display = "block";
+        document.getElementById("qr-img").src = data.qr_img;
+        document.getElementById("token-str").value = data.raw_token;
+      }
+
+      // Hàm Copy Token nhanh
+      function copyToken() {
+        const tokenInput = document.getElementById("token-str");
+        tokenInput.select();
+        document.execCommand("copy");
+
+        const btn = document.querySelector(".btn-copy");
+        btn.innerText = "COPIED!";
+        btn.style.background = "#28a745";
+        setTimeout(() => {
+          btn.innerText = "COPY";
+          btn.style.background = "#6c757d";
+        }, 2000);
+      }
+
+      // Xử lý dán ảnh tự động (Quét siêu tốc)
+      document
+        .getElementById("paste-entry")
+        .addEventListener("paste", (e) => handlePasteImage(e, "entry"));
+      document
+        .getElementById("paste-exit")
+        .addEventListener("paste", (e) => handlePasteImage(e, "exit"));
+
+      function handlePasteImage(e, gateType) {
+        let items = (e.clipboardData || window.clipboardData).items;
+        for (let index in items) {
+          if (
+            items[index].kind === "file" &&
+            items[index].type.startsWith("image/")
+          ) {
+            let fd = new FormData();
+            fd.append("image", items[index].getAsFile());
+            sendValidateRequest(fd, gateType);
+            return;
+          }
+        }
+      }
+
+      // Xử lý nút bấm Xác Thực Thủ Công (Cho Token Text)
+      function validateGate(gateType) {
+        const tokenStr = document
+          .getElementById(`demo_${gateType}_token`)
+          .value.trim();
+        if (!tokenStr) {
+          alert("Vui lòng dán ảnh QR Code hoặc nhập mã Token để xác thực!");
+          return;
+        }
+        let fd = new FormData();
+        fd.append("raw_token", tokenStr);
+        sendValidateRequest(fd, gateType);
+      }
+
+      async function sendValidateRequest(formData, gateType) {
+        let resBoxId = gateType === "entry" ? "res-entry" : "res-exit";
+        let stationIdx = document.getElementById(gateType + "_station").value;
+
+        formData.append("gate", gateType);
+        formData.append("station_idx", stationIdx);
+
+        const resBox = document.getElementById(resBoxId);
+        resBox.className = "result-box";
+        resBox.innerText = "Hệ thống đang xử lý...";
+        resBox.style.display = "block";
+
+        try {
+          const res = await fetch("/api/validate", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+
+          resBox.className =
+            data.status === "success"
+              ? "result-box success"
+              : "result-box error";
+          resBox.innerText = data.msg;
+        } catch (error) {
+          resBox.className = "result-box error";
+          resBox.innerText = "Lỗi kết nối máy chủ!";
+        }
+      }
+    </script>
+  </body>
+</html>
