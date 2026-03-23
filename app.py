@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, jsonify
-from pyzbar.pyzbar import decode
 from PIL import Image
+
+# THAY MẮT ĐỌC PYZBAR BẰNG ZXING-CPP (Đọc Binary cực mạnh)
+import zxingcpp 
 import ticket_logic
 
 app = Flask(__name__)
@@ -13,14 +15,13 @@ def index():
 @app.route('/api/generate', methods=['POST'])
 def api_generate():
     data = request.json
-    t_info, qr_base64, raw_token = ticket_logic.generate_ticket(
+    t_info, qr_valid, qr_fake = ticket_logic.generate_ticket(
         data['type'], int(data.get('frm_idx', 0)), int(data.get('to_idx', 0))
     )
-    # Gửi raw_token về cho Frontend hiển thị
     return jsonify({
         "info": t_info, 
-        "qr_img": f"data:image/png;base64,{qr_base64}",
-        "raw_token": raw_token 
+        "qr_valid": f"data:image/png;base64,{qr_valid}",
+        "qr_fake": f"data:image/png;base64,{qr_fake}"
     })
 
 @app.route('/api/validate', methods=['POST'])
@@ -28,22 +29,25 @@ def api_validate():
     gate = request.form.get('gate')
     station_idx = int(request.form.get('station_idx'))
     
-    token = None
-    # 1. Nếu dán ảnh QR
-    if 'image' in request.files:
-        img = Image.open(request.files['image'])
-        decoded_objects = decode(img)
-        if not decoded_objects: 
-            return jsonify({"status": "error", "msg": "Không đọc được QR Code!"})
-        token = decoded_objects[0].data.decode('utf-8')
-    # 2. Nếu dán text trực tiếp (Dùng để demo hacker thay đổi dữ liệu vé)
-    elif 'raw_token' in request.form:
-        token = request.form.get('raw_token').strip()
-        
-    if not token:
-        return jsonify({"status": "error", "msg": "Không có dữ liệu vé!"})
+    if 'image' not in request.files:
+        return jsonify({"status": "error", "msg": "Không có ảnh QR Code!"})
 
-    success, msg = ticket_logic.check_gate(token, station_idx, gate)
+    # Đọc ảnh QR
+    img = Image.open(request.files['image'])
+    
+    # Dùng ZXing để quét
+    results = zxingcpp.read_barcodes(img)
+    
+    if len(results) == 0: 
+        return jsonify({"status": "error", "msg": "Không quét được mã QR!"})
+
+    # LẤY TRỰC TIẾP LUỒNG BYTES NHỊ PHÂN TỪ ẢNH (Không dùng chuỗi Text)
+    # Thuộc tính .bytes của zxing trả về nguyên gốc không sợ bị cắt bởi \x00
+    token_bytes = results[0].bytes 
+
+    # Đưa vào giải mã AES & Xác thực chữ ký Ed255519
+    success, msg = ticket_logic.check_gate(token_bytes, station_idx, gate)
+    
     return jsonify({"status": "success" if success else "error", "msg": msg})
 
 if __name__ == '__main__':

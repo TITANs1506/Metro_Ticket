@@ -16,5 +16,5 @@ Dự án mô phỏng hệ thống phát hành và kiểm soát vé tàu điện 
 Yêu cầu Python 3.8+. Mở terminal tại thư mục dự án và chạy lệnh:
 
 ```bash
-pip install flask cryptography qrcode pyzbar Pillow
+pip install flask cryptography qrcode zxing-cpp Pillow
 ```
