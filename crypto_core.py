@@ -41,4 +41,4 @@ def unpack_and_verify_ticket(token_bytes):
         }, True, "Hợp lệ"
         
     except Exception as e:
-        return None, False, "Vé không hợp lệ, giả mạo hoặc sai mã hóa!"
+        return None, False, "Vé không hợp lệ!"
