@@ -1,0 +1,5 @@
+Flask
+cryptography
+qrcode
+zxing-cpp
+Pillow
